@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>图7-59 · 选择上、下横臂轴线纵向倾角线图 — 动画演示</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Sans+SC:wght@300;400;500&display=swap');
+
+  :root {
+    --bg:     #04101c;
+    --panel:  #091826;
+    --border: #1a3a5c;
+    --grid:   #0f2540;
+    --cyan:   #38bdf8;
+    --amber:  #fbbf24;
+    --green:  #4ade80;
+    --red:    #f87171;
+    --purple: #c084fc;
+    --text:   #d4e8f8;
+    --muted:  #5a7a9a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 17px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans SC', sans-serif;
+    min-height: 100vh;
+    padding: 12px;
+    background-image:
+      radial-gradient(ellipse 80% 40% at 50% -20%, #0a2040 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, #0c1f38 39px, #0c1f38 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, #0c1f38 39px, #0c1f38 40px);
+  }
+
+  /* ── Page header ── */
+  .page-header {
+    text-align: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .page-header h1 {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(1rem, 4.5vw, 1.4rem);
+    color: var(--cyan);
+    letter-spacing: 2px;
+    margin-bottom: 5px;
+  }
+  .page-header p {
+    font-size: clamp(0.82rem, 3vw, 1rem);
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  /* ── Main layout: column on mobile, row on desktop ── */
+  .layout {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+  @media (min-width: 980px) {
+    .layout { flex-direction: row; }
+    .sidebar { width: 340px; flex-shrink: 0; }
+  }
+
+  /* ── Chart wrapper – scrollable on small screens ── */
+  .chart-wrap {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #chart {
+    width: 100%;
+    min-width: 620px;
+    height: auto;
+    display: block;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .panel-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .panel-title::before {
+    content: '';
+    display: block;
+    width: 4px; height: 16px;
+    background: var(--amber);
+    border-radius: 2px;
+  }
+
+  /* Step dots */
+  .step-dots { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .sdot {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.25s;
+    user-select: none;
+  }
+  .sdot:hover { border-color: var(--cyan); color: var(--cyan); }
+  .sdot.active { border-color: var(--amber); background: #fbbf2420; color: var(--amber); box-shadow: 0 0 10px #fbbf2440; }
+  .sdot.done   { border-color: var(--green); background: #4ade8018; color: var(--green); }
+
+  .step-body {
+    font-size: 1.05rem;
+    line-height: 1.9;
+    color: var(--text);
+    min-height: 180px;
+  }
+  .step-body .hl  { color: var(--amber); font-weight: 500; }
+  .step-body .val { color: var(--cyan);  font-weight: 500; font-family: 'Share Tech Mono', monospace; }
+  .step-body .ok  { color: var(--green); }
+  .step-body .formula {
+    background: #040c18;
+    border-left: 3px solid var(--amber);
+    padding: 8px 12px;
+    margin: 8px 0;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    color: #d8ecff;
+    border-radius: 0 4px 4px 0;
+  }
+  .step-body .note { color: var(--muted); font-size: 0.95rem; margin-top: 8px; }
+
+  /* Controls */
+  .controls { display: flex; gap: 10px; }
+  .btn {
+    flex: 1; padding: 13px 0;
+    border-radius: 6px; border: 1.5px solid;
+    background: transparent; cursor: pointer;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.05rem; letter-spacing: 1px;
+    transition: all 0.2s; color: inherit;
+  }
+  .btn-prev  { border-color: var(--muted);  color: var(--muted); }
+  .btn-prev:hover  { border-color: var(--cyan); color: var(--cyan); background: #38bdf810; }
+  .btn-reset { border-color: var(--border); color: var(--muted); }
+  .btn-reset:hover { border-color: var(--amber); color: var(--amber); background: #fbbf2410; }
+  .btn-next  { border-color: var(--green); color: var(--green); }
+  .btn-next:hover  { background: #4ade8018; box-shadow: 0 0 10px #4ade8030; }
+  .btn:disabled { opacity: 0.28; cursor: default; }
+
+  /* Params grid */
+  .params { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .param-item {
+    background: #040c18;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 9px 11px;
+  }
+  .param-item .plabel { font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+  .param-item .pvalue {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.05rem;
+    color: var(--amber);
+    transition: color 0.3s;
+  }
+  .param-item .pvalue.set   { color: var(--cyan); }
+  .param-item .pvalue.final { color: var(--green); }
+
+  /* Legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; }
+  .leg-item { display: flex; align-items: center; gap: 7px; font-size: 0.92rem; }
+  .leg-dot  { width: 22px; height: 3px; border-radius: 2px; flex-shrink: 0; }
+
+  .anim-el { transition: opacity 0.4s ease; }
+
+  .step-badge {
+    display: inline-block;
+    background: var(--amber); color: #04101c;
+    border-radius: 50%;
+    width: 24px; height: 24px;
+    text-align: center; line-height: 24px;
+    font-size: 0.9rem; font-weight: bold;
+    margin-right: 5px;
+  }
+
+  .progress-bar { height: 3px; background: var(--border); border-radius: 2px; margin-bottom: 12px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--amber), var(--green)); border-radius: 2px; transition: width 0.4s ease; }
+
+  @keyframes pulse-dot { 0%,100%{r:5;opacity:1} 50%{r:7;opacity:0.7} }
+  .pulse { animation: pulse-dot 1.5s ease-in-out infinite; }
+  @keyframes dash-march { to { stroke-dashoffset: -20; } }
+  .march { animation: dash-march 0.6s linear infinite; }
+user-select: none
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>图 7-59 &nbsp;·&nbsp; 选择上、下横臂轴线纵向倾角线图</h1>
+  <p>双横臂式独立悬架导向机构设计 &nbsp;—&nbsp; 动画步骤演示 &nbsp;|&nbsp; 汽车设计 第6版 (闵海涛 王建华) §7.5</p>
+</div>
+
+<div class="layout">
+
+  <div class="chart-wrap">
+    <!--
+      SVG 内部布局（viewBox 0 0 760 910）：
+        (c) 图：左上，CC
+        (b) 图：右上，CB — 与 (c) 并排
+        (a) 图：右下，CA — 在 (b) 正下方
+    -->
+    <svg id="chart" viewBox="0 0 760 910" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <div class="sidebar">
+
+    <div class="panel">
+      <div class="panel-title">操作步骤</div>
+      <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+      <div class="step-dots" id="stepDots"></div>
+      <div class="step-body" id="stepBody"></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-prev"  id="btnPrev" onclick="prevStep()">◀ 上一步</button>
+      <button class="btn btn-reset" onclick="resetAll()">↺ 重置</button>
+      <button class="btn btn-next"  id="btnNext" onclick="nextStep()">下一步 ▶</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">示例设计参数</div>
+      <div class="params">
+        <div class="param-item">
+          <div class="plabel">制动减速度</div>
+          <div class="pvalue set">0.4g</div>
+        </div>
+        <div class="param-item">
+          <div class="plabel">允许前俯角</div>
+          <div class="pvalue set">1° ~ 3°</div>
+        </div>
+        <div class="param-item">
+          <div class="plabel">弹簧压缩量 f₁</div>
+          <div class="pvalue" id="pv-f1">—</div>
+        </div>
+        <div class="param-item">
+          <div class="plabel">抗前俯率 η_d</div>
+          <div class="pvalue" id="pv-eta">—</div>
+        </div>
+        <div class="param-item">
+          <div class="plabel">初选 β₁'</div>
+          <div class="pvalue" id="pv-b1">—</div>
+        </div>
+        <div class="param-item">
+          <div class="plabel">dγ/df₁</div>
+          <div class="pvalue" id="pv-dg">—</div>
+        </div>
+        <div class="param-item">
+          <div class="plabel">球销中心距</div>
+          <div class="pvalue" id="pv-bj">—</div>
+        </div>
+        <div class="param-item">
+          <div class="plabel">β₂' − β₁'</div>
+          <div class="pvalue" id="pv-bd">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">图例</div>
+      <div class="legend" id="legendBox"></div>
+    </div>
+
+  </div><!-- /sidebar -->
+</div><!-- /layout -->
+
+<script>
+// =====================================================
+//  CHART REGIONS  (viewBox 760 × 910)
+//
+//  布局：
+//    (c) top-LEFT   CC  — 球销中心距 bj vs β₂'−β₁'
+//    (b) top-RIGHT  CB  — f₁ vs dγ/df₁
+//    (a) bottom-RIGHT (CB正下方) CA — η_d vs f₁
+// =====================================================
+const CC = { x1:40,  x2:345, y1:82, y2:452 }; // (c) 左上，宽305×高370
+const CB = { x1:410, x2:740, y1:82, y2:452 }; // (b) 右上，宽330×高370
+const CA = { x1:410, x2:740, y1:538, y2:858 }; // (a) 右下（CB正下方），宽330×高320
+
+// ── Chart A ── X = η_d (0→100%), Y = f₁ (0=top, 40=bottom)
+function etaX(eta) { return CA.x1 + (eta / 100) * (CA.x2 - CA.x1); }
+function f1Y_A(f1) { return CA.y1 + (f1  /  40) * (CA.y2 - CA.y1); }
+
+// ── Chart B ── X = η_d (0→100%, 与图(a)共用横坐标), Y = dγ/df₁ (0→1.2)
+const DG_MIN = 0.0, DG_MAX = 1.2;
+// 图(b)横坐标与图(a)共用 etaX() 函数
+function dgY_B(dg) { return CB.y2 - ((dg - DG_MIN) / (DG_MAX - DG_MIN)) * (CB.y2 - CB.y1); }
+
+// ── Chart C ──
+//   X轴: β₂'−β₁'  0°=右(CC.x2)  16°=左(CC.x1)   ← 方向向左增大
+//   Y轴: bj        204=上(CC.y1)  240=下(CC.y2)   ← 方向向下增大
+function bdX(bd)  { return CC.x2 - (bd / 16) * (CC.x2 - CC.x1); }
+function bjY(bj)  { return CC.y1 + ((bj - 204) / 36) * (CC.y2 - CC.y1); }
+
+// =====================================================
+//  CURVE MODELS
+// =====================================================
+function calcF1(g, eta) {
+  return Math.max(0, Math.min(40, 80 * g * (1 - eta / 100)));
+}
+
+function calcDg(beta1, eta) {
+  // dγ/df₁（无量纲）由 β₁' 和 η_d 决定
+  return Math.max(DG_MIN, Math.min(DG_MAX, 0.10 + 0.06 * beta1 + 0.48 * (eta / 100)));
+}
+
+// Chart C: β₂'−β₁' 由 dγ/df₁ 和 bj 决定
+// 4根bj线从左纵坐标延伸到右纵坐标，近似平行
+// 公式: dg = 0.025*(β₂'−β₁') + 0.255 + 0.003*(bj-216)
+// 反解: β₂'−β₁' = (dg - 0.255 - 0.003*(bj-216)) / 0.025
+function calcBd(dg, bj) {
+  return Math.max(0, Math.min(16, (dg - 0.255 - 0.003 * (bj - 216)) / 0.025));
+}
+
+// =====================================================
+//  DEMO PARAMETERS  (0.4g, η_d=50%, β₁'=4°, bj=216mm)
+// =====================================================
+const P = { g: 0.4, eta: 50, beta1: 4, bj: 216 };
+P.f1 = calcF1(P.g,  P.eta);          // 16 mm
+P.dg = calcDg(P.beta1, P.eta);       // 0.58
+P.bd = calcBd(P.dg,  P.bj);          // 13°
+
+// =====================================================
+//  SVG UTILITIES
+// =====================================================
+const NS  = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('chart');
+
+function el(tag, a, txt) {
+  const e = document.createElementNS(NS, tag);
+  Object.entries(a || {}).forEach(([k, v]) => e.setAttribute(k, v));
+  if (txt !== undefined) e.textContent = txt;
+  return e;
+}
+function makePath(pts) {
+  return 'M ' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L ');
+}
+function grid(ch, xT, yT) {
+  xT.forEach(x => svg.appendChild(el('line', { x1:x, y1:ch.y1, x2:x, y2:ch.y2, stroke:'#0f2540', 'stroke-width':'0.8' })));
+  yT.forEach(y => svg.appendChild(el('line', { x1:ch.x1, y1:y, x2:ch.x2, y2:y, stroke:'#0f2540', 'stroke-width':'0.8' })));
+}
+function txt(attr, s) { return el('text', attr, s); }
+
+// Font-size shorthands
+const FS = { sm:'11', md:'13', lg:'14', xl:'15', xx:'16' };
+const TF = { x:'font-family', s:'font-size', ta:'text-anchor', fi:'fill', ff:'Share Tech Mono,monospace' };
+
+// =====================================================
+//  PALETTES
+// =====================================================
+const G_VALS   = [0.1, 0.2, 0.3, 0.4, 0.5];
+const G_COLORS = ['#6ee7b7','#60a5fa','#a78bfa','#fb923c','#f87171'];
+const G_LABELS = ['0.1g','0.2g','0.3g','0.4g','0.5g'];
+
+const B1_VALS   = [-2,-1,0,1,2,3,4,5];
+const B1_COLORS = ['#67e8f9','#34d399','#fbbf24','#fb923c','#f87171','#c084fc','#6ee7b7','#60a5fa'];
+
+// 4根球销中心距等值线（bj mm），颜色
+const BJ_VALS   = [204, 216, 228, 240];
+const BJ_COLORS = ['#93c5fd','#6ee7b7','#fde68a','#fca5a5'];
+
+// =====================================================
+//  BUILD NOMOGRAPH
+// =====================================================
+function buildChart() {
+  svg.innerHTML = '';
+
+  // 背景板（3个图区）
+  [CA, CB, CC].forEach(ch =>
+    svg.appendChild(el('rect', {
+      x: ch.x1, y: ch.y1,
+      width: ch.x2 - ch.x1, height: ch.y2 - ch.y1,
+      fill: '#060e1c', stroke: '#1a3a5c', 'stroke-width': '1.5', rx: '2'
+    }))
+  );
+
+  // CC 与 CB 之间的间隔遮盖（同一行）
+  svg.appendChild(el('rect', {
+    x: CC.x2, y: CC.y1,
+    width: CB.x1 - CC.x2, height: CC.y2 - CC.y1,
+    fill: '#07111e'
+  }));
+
+  // ════════════════════════════════════════
+  //  图 (c)  左上 — β₂'−β₁' 确定图
+  //  X轴（底部）: β₂'−β₁' / °  0=右→16=左
+  //  Y轴（左侧）: 与图(b)共用 dγ/df₁ 刻度；标出bj=204,216,228,240线的交点
+  //  曲线：4根bj线，从左纵坐标延伸到右纵坐标，不汇聚于原点
+  // ════════════════════════════════════════
+
+  const cXT = [0,2,4,6,8,10,12,14,16].map(bd => bdX(bd));
+  // 网格线用 dγ/df₁ 等间距
+  const cYT = [0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0].map(dg => dgY_B(dg));
+  grid(CC, cXT, cYT);
+
+  // X轴刻度（底部）：0在右，16在左
+  [0,4,8,12,16].forEach(bd =>
+    svg.appendChild(txt({
+      x: bdX(bd), y: CC.y2 + 19,
+      [TF.ta]:'middle', [TF.x]:TF.ff, [TF.s]:FS.md, [TF.fi]:'#5a7a9a'
+    }, String(bd)))
+  );
+  svg.appendChild(txt({
+    x: (CC.x1+CC.x2)/2, y: CC.y2 + 38,
+    [TF.ta]:'middle', [TF.x]:TF.ff, [TF.s]:FS.lg, [TF.fi]:'#a78bfa'
+  }, "(β₂'−β₁') / °"));
+
+  // 4根 bj 等值线：从左纵坐标(bd=16)延伸到右纵坐标(bd=0)，近似平行
+  // 公式: dg = 0.025*bd + 0.255 + 0.003*(bj-216)
+  BJ_VALS.forEach((bj, i) => {
+    const pts = [];
+    for (let bd = 0; bd <= 16; bd += 0.25) {
+      const dg = 0.025 * bd + 0.255 + 0.003 * (bj - 216);
+      pts.push([bdX(bd), dgY_B(dg)]);
+    }
+    if (pts.length > 1) {
+      svg.appendChild(el('path', {
+        d: makePath(pts), fill: 'none',
+        stroke: BJ_COLORS[i],
+        'stroke-width': '1.6',
+        'stroke-dasharray': '6 3',
+        opacity: '0.9'
+      }));
+      // 标签：在左纵坐标处（bd=16端）
+      const dgLbl = 0.025 * 16 + 0.255 + 0.003 * (bj - 216);
+      svg.appendChild(txt({
+        x: CC.x1 - 7, y: dgY_B(dgLbl) + 4,
+        [TF.ta]:'end', [TF.x]:TF.ff, [TF.s]:FS.md, [TF.fi]: BJ_COLORS[i]
+      }, String(bj)));
+    }
+  });
+
+  // Y轴标题（左侧，旋转）
+  const cyM = (CC.y1 + CC.y2) / 2;
+  svg.appendChild(txt({
+    x: CC.x1 - 30, y: cyM,
+    [TF.ta]:'middle',
+    transform:`rotate(-90,${CC.x1-30},${cyM})`,
+    [TF.x]:TF.ff, [TF.s]:FS.md, [TF.fi]:'#a78bfa'
+  }, '球销中心距 / mm'));
+
+  // 图标题
+  svg.appendChild(txt({
+    x: (CC.x1+CC.x2)/2, y: CC.y1 - 14,
+    [TF.ta]:'middle', [TF.x]:TF.ff, [TF.s]:FS.xx, [TF.fi]:'#c084fc', 'letter-spacing':'1'
+  }, "(c)  β₂'−β₁' 确定图"));
+
+  // ════════════════════════════════════════
+  //  图 (b)  右上 — 主销后倾角变化率
+  //  X轴: η_d（与图(a)共用，不重复标注）
+  //  左Y轴: dγ/df₁  0.2→1.0
+  //  右Y轴: β₁' 曲线标注
+  // ════════════════════════════════════════
+
+  const bXT = [0,10,20,30,40,50,60,70,80,90,100].map(e => etaX(e));
+  const bYT = [0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0]
+               .map(d => dgY_B(d));
+  grid(CB, bXT, bYT);
+
+  // 图(b)不标注横坐标（与图(a)共用 η_d 轴）
+
+  // 左Y轴刻度（dγ/df₁）：0.2, 0.4, 0.6, 0.8, 1.0
+  [0.2, 0.4, 0.6, 0.8, 1.0].forEach(d =>
+    svg.appendChild(txt({
+      x: CB.x1 - 7, y: dgY_B(d) + 4,
+      [TF.ta]:'end', [TF.x]:TF.ff, [TF.s]:FS.md, [TF.fi]:'#5a7a9a'
+    }, d.toFixed(1)))
+  );
+  const byM = (CB.y1 + CB.y2) / 2;
+  svg.appendChild(txt({
+    x: CB.x1 - 38, y: byM,
+    [TF.ta]:'middle',
+    transform:`rotate(-90,${CB.x1-38},${byM})`,
+    [TF.x]:TF.ff, [TF.s]:FS.md, [TF.fi]:'#34d399'
+  }, "dγ/df₁"));
+
+  // 右Y轴标题（β₁'）
+  svg.appendChild(txt({
+    x: CB.x2 + 30, y: byM,
+    [TF.ta]:'middle',
+    transform:`rotate(90,${CB.x2+30},${byM})`,
+    [TF.x]:TF.ff, [TF.s]:FS.lg, [TF.fi]:'#34d399'
+  }, "β₁'  (°)"));
+
+  // 推荐范围带 [0.3, 0.8]
+  const yBandLo = dgY_B(0.3), yBandHi = dgY_B(0.8);
+  svg.appendChild(el('rect', {
+    x: CB.x1, y: yBandHi,
+    width: CB.x2-CB.x1, height: yBandLo-yBandHi,
+    fill:'#4ade8008', stroke:'#4ade8030', 'stroke-width':'1', 'stroke-dasharray':'4 4'
+  }));
+  svg.appendChild(txt({
+    x: CB.x1 + 6, y: yBandHi + 17,
+    [TF.s]:FS.sm, [TF.fi]:'#4ade8090', [TF.x]:TF.ff
+  }, '推荐范围 0.3~0.8'));
+
+  // 8条 β₁' 曲线（X轴为 η_d，与图(a)共用）
+  B1_VALS.forEach((b1, i) => {
+    const pts = [];
+    for (let eta = 0; eta <= 100; eta += 1) {
+      const dg = calcDg(b1, eta);
+      if (dg >= 0.0 && dg <= 1.2)
+        pts.push([etaX(eta), dgY_B(dg)]);
+    }
+    svg.appendChild(el('path', {
+      d: makePath(pts), fill:'none',
+      stroke: B1_COLORS[i], 'stroke-width':'1.7', 'stroke-linejoin':'round'
+    }));
+    // 右侧标注（η_d=100%处）
+    const dgRight = calcDg(b1, 100);
+    svg.appendChild(txt({
+      x: CB.x2 + 5, y: dgY_B(Math.max(0.15, Math.min(1.1, dgRight))) + 4,
+      [TF.s]:FS.sm, [TF.fi]:B1_COLORS[i], [TF.x]:TF.ff
+    }, `${b1}°`));
+  });
+
+  // 图(b)说明：共用图(a)横坐标 η_d
+  svg.appendChild(txt({
+    x: (CB.x1+CB.x2)/2, y: CB.y2 + 16,
+    [TF.ta]:'middle', [TF.x]:TF.ff, [TF.s]:'10', [TF.fi]:'#3a5a7a'
+  }, '← 横坐标 η_d (%) 与图(a)共用 →'));
+
+  // 图标题
+  svg.appendChild(txt({
+    x: (CB.x1+CB.x2)/2, y: CB.y1 - 14,
+    [TF.ta]:'middle', [TF.x]:TF.ff, [TF.s]:FS.xx, [TF.fi]:'#34d399', 'letter-spacing':'1'
+  }, '(b)  主销后倾角变化率'));
+
+  // ════════════════════════════════════════
+  //  图 (a)  右下（CB正下方）— 抗前俯率线图
+  //  X轴: η_d (%)  0→100
+  //  Y轴: f₁ (mm)  0=上→40=下
+  // ════════════════════════════════════════
+
+  const aXT = [0,10,20,30,40,50,60,70,80,90,100].map(e => etaX(e));
+  const aYT = [0,5,10,15,20,25,30,35,40].map(f => f1Y_A(f));
+  grid(CA, aXT, aYT);
+
+  // X轴刻度
+  [0,20,40,60,80,100].forEach(e =>
+    svg.appendChild(txt({
+      x: etaX(e), y: CA.y2 + 19,
+      [TF.ta]:'middle', [TF.x]:TF.ff, [TF.s]:FS.md, [TF.fi]:'#5a7a9a'
+    }, String(e)))
+  );
+  svg.appendChild(txt({
+    x: (CA.x1+CA.x2)/2, y: CA.y2 + 38,
+    [TF.ta]:'middle', [TF.x]:TF.ff, [TF.s]:FS.lg, [TF.fi]:'#38bdf8'
+  }, 'η_d  (%)'));
+
+  // Y轴刻度（f₁）
+  [0,10,20,30,40].forEach(f =>
+    svg.appendChild(txt({
+      x: CA.x1 - 7, y: f1Y_A(f) + 4,
+      [TF.ta]:'end', [TF.x]:TF.ff, [TF.s]:FS.md, [TF.fi]:'#5a7a9a'
+    }, String(f)))
+  );
+  const ayM = (CA.y1 + CA.y2) / 2;
+  svg.appendChild(txt({
+    x: CA.x1 - 30, y: ayM,
+    [TF.ta]:'middle',
+    transform:`rotate(-90,${CA.x1-30},${ayM})`,
+    [TF.x]:TF.ff, [TF.s]:FS.md, [TF.fi]:'#38bdf8'
+  }, 'f₁ / mm'));
+
+  // g 曲线（均汇聚于右上角 η_d=100%, f₁=0）
+  G_VALS.forEach((g, i) => {
+    const pts = [];
+    for (let eta = 0; eta <= 100; eta += 2)
+      pts.push([etaX(eta), f1Y_A(calcF1(g, eta))]);
+    svg.appendChild(el('path', {
+      d: makePath(pts), fill:'none',
+      stroke: G_COLORS[i], 'stroke-width':'1.8', 'stroke-linejoin':'round'
+    }));
+    // 曲线标签（靠近左侧）
+    const lf = calcF1(g, 5), ly = f1Y_A(lf);
+    svg.appendChild(txt({
+      x: etaX(7), y: ly - 5,
+      [TF.s]:FS.md, [TF.fi]:G_COLORS[i], [TF.x]:TF.ff
+    }, G_LABELS[i]));
+  });
+
+  // 图标题
+  svg.appendChild(txt({
+    x: (CA.x1+CA.x2)/2, y: CA.y1 - 14,
+    [TF.ta]:'middle', [TF.x]:TF.ff, [TF.s]:FS.xx, [TF.fi]:'#fbbf24', 'letter-spacing':'1'
+  }, '(a)  抗前俯率线图'));
+
+  // 边框
+  [CA, CB, CC].forEach(ch =>
+    svg.appendChild(el('rect', {
+      x: ch.x1, y: ch.y1,
+      width: ch.x2-ch.x1, height: ch.y2-ch.y1,
+      fill:'none', stroke:'#1a3a5c', 'stroke-width':'1.5'
+    }))
+  );
+
+  // ════════════════════════════════════════
+  //  β₂'，β₁' 相对位置图 — chart(c) 正下方
+  //  球铰在左上，射线向右延伸（在地面线之上），
+  //  顺时针从水平基准向下转β角，右侧趋向地面相交
+  // ════════════════════════════════════════
+
+  // 分隔线（下移，避开chart(c)横坐标标注）
+  svg.appendChild(el('line',{
+    x1:CC.x1,y1:CC.y2+50,x2:CC.x2,y2:CC.y2+50,
+    stroke:'#1a3a5c','stroke-width':'0.8','stroke-dasharray':'4 3'
+  }));
+
+  // 副标题
+  svg.appendChild(txt({
+    x:(CC.x1+CC.x2)/2, y:CC.y2+65,
+    [TF.ta]:'middle',[TF.x]:TF.ff,[TF.s]:FS.md,[TF.fi]:'#c084fc','letter-spacing':'1'
+  },"β₂'，β₁' 相对位置图"));
+
+  // 背景框（整体下移）
+  const pdX1=CC.x1+5, pdY1=CC.y2+72, pdW=CC.x2-CC.x1-10, pdH=178;
+  svg.appendChild(el('rect',{
+    x:pdX1,y:pdY1,width:pdW,height:pdH,
+    fill:'#060e1c',stroke:'#1a3a5c','stroke-width':'1',rx:'3'
+  }));
+
+  // 坐标：射线起点右侧，圆移右使射线穿过
+  const gndY  = pdY1 + 142;
+  const ix    = pdX1 + pdW - 30;   // 右侧起点 ix≈310
+  const wCx   = pdX1 + 85;         // 圆右移到约x=130，使两条射线穿过
+  const wCy   = gndY - 34;         // 圆心在两条射线之间
+  const wR    = 28;
+
+  // 地面线
+  svg.appendChild(el('line',{
+    x1:pdX1+8,y1:gndY,x2:ix+10,y2:gndY,
+    stroke:'#4a6a8a','stroke-width':'1.8'
+  }));
+  for(let x=pdX1+12;x<ix+10;x+=13)
+    svg.appendChild(el('line',{
+      x1:x,y1:gndY,x2:x-8,y2:gndY+9,
+      stroke:'#2a4060','stroke-width':'0.9'
+    }));
+
+  // 水平参考线（虚线）
+  svg.appendChild(el('line',{
+    x1:pdX1+30,y1:gndY,x2:ix,y2:gndY,
+    stroke:'#2a4a6a','stroke-width':'1','stroke-dasharray':'5 3'
+  }));
+
+  // ── 圆（轮毂）先画，射线后画（在圆的上层），射线穿过圆时仍可见 ──
+  const a1=4*Math.PI/180,  L1=215;
+  const x1e=(ix - L1*Math.cos(a1)).toFixed(1);
+  const y1e=(gndY - L1*Math.sin(a1)).toFixed(1);
+
+  const a2=17*Math.PI/180, L2=205;
+  const x2e=(ix - L2*Math.cos(a2)).toFixed(1);
+  const y2e=(gndY - L2*Math.sin(a2)).toFixed(1);
+
+  // 圆（轮毂）先画，作为底层
+  svg.appendChild(el('circle',{cx:wCx,cy:wCy,r:wR,
+    fill:'#070f1c',stroke:'#607090','stroke-width':'1.8'}));
+  for(let dy=-22;dy<=22;dy+=8){
+    const hw=Math.sqrt(Math.max(0,wR*wR-dy*dy));
+    svg.appendChild(el('line',{
+      x1:(wCx-hw).toFixed(1),y1:wCy+dy,
+      x2:(wCx+hw).toFixed(1),y2:wCy+dy,
+      stroke:'#3a5060','stroke-width':'0.9',opacity:'0.7'
+    }));
+  }
+
+  // 射线后画（在圆的上层），穿过圆时完整显示
+  svg.appendChild(el('line',{x1:ix,y1:gndY,x2:x1e,y2:y1e,
+    stroke:'#f87171','stroke-width':'2.2'}));
+  svg.appendChild(el('line',{x1:ix,y1:gndY,x2:x2e,y2:y2e,
+    stroke:'#60a5fa','stroke-width':'2.2'}));
+
+  // 起点标记（右侧地面）
+  svg.appendChild(el('circle',{cx:ix,cy:gndY,r:'4',
+    fill:'#fbbf24',stroke:'#04101c','stroke-width':'1.2'}));
+
+  // ── 角弧 sweep=0（从向左水平向上量角）──
+  const r1=65, r2=42;
+  const arX1=(ix - r1*Math.cos(a1)).toFixed(1);
+  const arY1=(gndY - r1*Math.sin(a1)).toFixed(1);
+  svg.appendChild(el('path',{
+    d:`M ${ix-r1} ${gndY} A ${r1} ${r1} 0 0 0 ${arX1} ${arY1}`,
+    fill:'none',stroke:'#f87171','stroke-width':'1.4'
+  }));
+
+  const arX2=(ix - r2*Math.cos(a2)).toFixed(1);
+  const arY2=(gndY - r2*Math.sin(a2)).toFixed(1);
+  svg.appendChild(el('path',{
+    d:`M ${ix-r2} ${gndY} A ${r2} ${r2} 0 0 0 ${arX2} ${arY2}`,
+    fill:'none',stroke:'#60a5fa','stroke-width':'1.4'
+  }));
+
+  // 角度标签
+  svg.appendChild(txt({
+    x:ix-r1-8, y:gndY-16,
+    [TF.ta]:'end',[TF.s]:FS.md,[TF.fi]:'#f87171',[TF.x]:TF.ff
+  },"β₁'=−4°"));
+  svg.appendChild(txt({
+    x:ix-r2-10, y:gndY-34,
+    [TF.ta]:'end',[TF.s]:FS.md,[TF.fi]:'#60a5fa',[TF.x]:TF.ff
+  },"β₂'=−17°"));
+
+  // ── 说明文字框 ──
+  const txY0=pdY1+pdH+14;
+  svg.appendChild(el('rect',{
+    x:CC.x1+5,y:txY0-14,width:CC.x2-CC.x1-10,height:115,
+    fill:'#040c18',stroke:'#1a3a5c','stroke-width':'0.8',rx:'3'
+  }));
+  const txLines=[
+    {t:"根据位置图，β₂'，β₁' 的角度是有正负号的，",fi:'#d4e8f8'},
+    {t:"即 β₁' = −4°；β₂' = −17°",                fi:'#fbbf24'},
+    {t:"β₂'−β₁' 差值是各自绝对值的之差，",         fi:'#d4e8f8'},
+    {t:"即 17 − 4 = 13°，",                         fi:'#4ade80'},
+    {t:"与以上得到的结果一致！",                     fi:'#4ade80'},
+  ];
+  txLines.forEach((ln,i)=>svg.appendChild(txt({
+    x:CC.x1+13, y:txY0+i*21,
+    [TF.s]:FS.sm,[TF.fi]:ln.fi,[TF.x]:TF.ff
+  },ln.t)));
+
+  buildAnimationLayer();
+  buildLegend();
+}
+
+// =====================================================
+//  ANIMATION LAYER
+// =====================================================
+function buildAnimationLayer() {
+
+  // ── 图(a) 读图标注 ──
+  svg.appendChild(el('line', {id:'ah-f1',
+    x1:0,y1:0,x2:0,y2:0,
+    stroke:'#f87171','stroke-width':'2','stroke-dasharray':'7 4',
+    opacity:'0',class:'anim-el march'}));
+  svg.appendChild(el('circle',{id:'apt-gcurve',cx:0,cy:0,r:'6',
+    fill:'#f87171',stroke:'#fff','stroke-width':'2',opacity:'0',class:'anim-el'}));
+  svg.appendChild(el('line',{id:'av-eta',
+    x1:0,y1:0,x2:0,y2:0,
+    stroke:'#f87171','stroke-width':'1.8','stroke-dasharray':'5 3',
+    opacity:'0',class:'anim-el'}));
+  svg.appendChild(el('circle',{id:'apt-eta',cx:0,cy:0,r:'5',
+    fill:'#fbbf24',stroke:'#07111e','stroke-width':'1.5',opacity:'0',class:'anim-el'}));
+  svg.appendChild(txt({id:'albl-eta',x:0,y:0,
+    [TF.ta]:'middle',[TF.x]:TF.ff,[TF.s]:FS.md,[TF.fi]:'#fbbf24',
+    opacity:'0',class:'anim-el'},''));
+  svg.appendChild(txt({id:'albl-f1',x:0,y:0,
+    [TF.ta]:'end',[TF.x]:TF.ff,[TF.s]:FS.md,[TF.fi]:'#f87171',
+    opacity:'0',class:'anim-el'},''));
+
+  // ── 图(b) 读图标注 ──
+  svg.appendChild(el('line',{id:'bv-f1',
+    x1:0,y1:CB.y2,x2:0,y2:CB.y1,
+    stroke:'#38bdf8','stroke-width':'1.8','stroke-dasharray':'6 3',
+    opacity:'0',class:'anim-el march'}));
+  svg.appendChild(el('circle',{id:'bpt-f1x',cx:0,cy:CB.y2,r:'4',
+    fill:'#38bdf8',stroke:'#07111e','stroke-width':'1.5',opacity:'0',class:'anim-el'}));
+  svg.appendChild(txt({id:'blbl-f1b',x:0,y:CB.y2+18,
+    [TF.ta]:'middle',[TF.x]:TF.ff,[TF.s]:FS.md,[TF.fi]:'#38bdf8',
+    opacity:'0',class:'anim-el'},''));
+  svg.appendChild(el('circle',{id:'bpt-inter',cx:0,cy:0,r:'6',
+    fill:'#fbbf24',stroke:'#fff','stroke-width':'2',opacity:'0',class:'anim-el'}));
+  svg.appendChild(el('line',{id:'bh-dg',
+    x1:0,y1:0,x2:0,y2:0,
+    stroke:'#fbbf24','stroke-width':'1.8','stroke-dasharray':'5 3',
+    opacity:'0',class:'anim-el march'}));
+  svg.appendChild(el('circle',{id:'bpt-dg-axis',cx:CB.x1,cy:0,r:'5',
+    fill:'#fbbf24',stroke:'#07111e','stroke-width':'1.5',opacity:'0',class:'anim-el'}));
+  svg.appendChild(txt({id:'blbl-dg',x:CB.x1-7,y:0,
+    [TF.ta]:'end',[TF.x]:TF.ff,[TF.s]:FS.md,[TF.fi]:'#fbbf24',
+    opacity:'0',class:'anim-el'},''));
+  svg.appendChild(el('rect',{id:'b-rangeok',
+    x:CB.x1,y:0,width:CB.x2-CB.x1,height:10,
+    fill:'#4ade8030',stroke:'#4ade8060','stroke-width':'1',rx:'2',
+    opacity:'0',class:'anim-el'}));
+  svg.appendChild(txt({id:'b-rangelbl',x:CB.x1+7,y:0,
+    [TF.x]:TF.ff,[TF.s]:FS.md,[TF.fi]:'#4ade80',
+    opacity:'0',class:'anim-el'},'✓ 在推荐范围内'));
+
+  // ── 图(c) 读图标注 ──
+  //  选定 bj=P.bj 的曲线作为高亮曲线
+  const cPts = [];
+  for (let bd = 0; bd <= 16; bd += 0.25) {
+    const dg = 0.025 * bd + 0.255 + 0.003 * (P.bj - 216);
+    if (dg >= 0.15 && dg <= 1.1) cPts.push([bdX(bd), dgY_B(dg)]);
+  }
+  if (cPts.length > 1) {
+    svg.appendChild(el('path', {
+      id:'c-selcurve', d:makePath(cPts), fill:'none',
+      stroke:'#fbbf24', 'stroke-width':'2.5', 'stroke-dasharray':'6 3',
+      opacity:'0', class:'anim-el'
+    }));
+  }
+
+  // 水平线：从左纵坐标(CC.x1)引出 → 交点（修正：x1=CC.x1）
+  svg.appendChild(el('line',{id:'ch-bj',
+    x1:CC.x1,y1:0,x2:0,y2:0,
+    stroke:'#a78bfa','stroke-width':'2','stroke-dasharray':'7 4',
+    opacity:'0',class:'anim-el march'}));
+  // bj 标签在左纵坐标左侧
+  svg.appendChild(txt({id:'clbl-bj',x:CC.x1-7,y:0,
+    [TF.ta]:'end',[TF.x]:TF.ff,[TF.s]:FS.md,[TF.fi]:'#a78bfa',
+    opacity:'0',class:'anim-el'},''));
+  // 交叉点
+  svg.appendChild(el('circle',{id:'cpt-inter',cx:0,cy:0,r:'6',
+    fill:'#4ade80',stroke:'#fff','stroke-width':'2',opacity:'0',class:'anim-el'}));
+  // 垂直线落至下横坐标
+  svg.appendChild(el('line',{id:'cv-bd',
+    x1:0,y1:0,x2:0,y2:CC.y2,
+    stroke:'#4ade80','stroke-width':'1.8','stroke-dasharray':'5 3',
+    opacity:'0',class:'anim-el'}));
+  svg.appendChild(el('circle',{id:'cpt-bd',cx:0,cy:CC.y2,r:'5',
+    fill:'#4ade80',stroke:'#07111e','stroke-width':'1.5',opacity:'0',class:'anim-el'}));
+  svg.appendChild(txt({id:'clbl-bd',x:0,y:CC.y2+30,
+    [TF.ta]:'middle',[TF.x]:TF.ff,[TF.s]:FS.lg,[TF.fi]:'#4ade80',
+    opacity:'0',class:'anim-el'},''));
+
+  // 终点光晕
+  svg.appendChild(el('circle',{id:'final-glow',cx:0,cy:0,r:'12',
+    fill:'none',stroke:'#4ade80','stroke-width':'2.5',opacity:'0',class:'anim-el'}));
+}
+
+// =====================================================
+//  SHOW / HIDE HELPERS
+// =====================================================
+function setOp(id, op) {
+  const e = document.getElementById(id);
+  if (e) e.style.opacity = String(op);
+}
+function setPos(id, attrs) {
+  const e = document.getElementById(id);
+  if (!e) return;
+  Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+}
+function hideAll() {
+  document.querySelectorAll('.anim-el').forEach(e => { e.style.opacity = '0'; });
+}
+
+// =====================================================
+//  POSITION ALL ANIMATION ELEMENTS
+// =====================================================
+function positionElements() {
+  const f1v = P.f1, etav = P.eta, dgv = P.dg, bjv = P.bj, bdv = P.bd;
+
+  // ── 图(a) ──
+  const yA   = f1Y_A(f1v);
+  const xEta = etaX(etav);
+  setPos('ah-f1',      { x1:CA.x1, y1:yA,  x2:xEta, y2:yA  });
+  setPos('apt-gcurve', { cx:xEta,  cy:yA                     });
+  setPos('av-eta',     { x1:xEta,  y1:yA,  x2:xEta, y2:CA.y2 });
+  setPos('apt-eta',    { cx:xEta,  cy:CA.y2                   });
+  setPos('albl-eta',   { x:xEta,   y:CA.y2 + 30              });
+  document.getElementById('albl-eta').textContent = `η_d=${etav}%`;
+  setPos('albl-f1',    { x:CA.x1 - 6, y:yA + 4              });
+  document.getElementById('albl-f1').textContent  = `f₁=${f1v.toFixed(1)}mm`;
+
+  // ── 图(b) ── 共用图(a)的 η_d 横坐标
+  const xEtaB = etaX(etav);     // 与图(a)同一 x 坐标
+  const yDgB  = dgY_B(dgv);     // dγ/df₁ = 0.58 对应的 y 坐标
+  setPos('bv-f1',       { x1:xEtaB, y1:CB.y2, x2:xEtaB, y2:yDgB  });
+  setPos('bpt-f1x',     { cx:xEtaB, cy:CB.y2                       });
+  setPos('blbl-f1b',    { x:xEtaB,  y:CB.y2 + 14                   });
+  document.getElementById('blbl-f1b').textContent = `η_d=${etav}%`;
+  setPos('bpt-inter',   { cx:xEtaB, cy:yDgB                        });
+  setPos('bh-dg',       { x1:CB.x1, y1:yDgB, x2:xEtaB, y2:yDgB   });
+  setPos('bpt-dg-axis', { cx:CB.x1, cy:yDgB                        });
+  setPos('blbl-dg',     { x:CB.x1 - 8, y:yDgB + 4                  });
+  document.getElementById('blbl-dg').textContent  = dgv.toFixed(2);
+
+  // 推荐带矩形
+  const yLo = dgY_B(0.3), yHi = dgY_B(0.8);
+  setPos('b-rangeok',  { x:CB.x1, y:yHi, width:String(CB.x2-CB.x1), height:String(yLo-yHi) });
+  setPos('b-rangelbl', { x:CB.x1+7, y:yHi+16 });
+
+  // ── 图(c) ── y轴与图(b)共用 dγ/df₁ 刻度
+  const yDgC = dgY_B(dgv);   // 与图(b)同一 y 坐标（dγ/df₁=0.58）
+  const xBd  = bdX(bdv);
+
+  // 动态选定曲线（bj=216 的 bj 线）
+  const cPts = [];
+  for (let bd = 0; bd <= 16; bd += 0.25) {
+    const dg = 0.025 * bd + 0.255 + 0.003 * (bjv - 216);
+    if (dg >= 0.15 && dg <= 1.1) cPts.push([bdX(bd), dgY_B(dg)]);
+  }
+  const cSel = document.getElementById('c-selcurve');
+  if (cSel && cPts.length > 1) cSel.setAttribute('d', makePath(cPts));
+
+  // 水平线：从图(c)右边框向左延伸到交点
+  setPos('ch-bj',   { x1:CC.x2, y1:yDgC, x2:xBd, y2:yDgC });
+  // 标签：左纵坐标左侧，显示 dγ/df₁ 值
+  setPos('clbl-bj', { x:CC.x1 - 8, y:yDgC + 4              });
+  document.getElementById('clbl-bj').textContent = dgv.toFixed(2);
+
+  setPos('cpt-inter', { cx:xBd, cy:yDgC     });
+  setPos('cv-bd',     { x1:xBd, y1:yDgC, x2:xBd, y2:CC.y2 });
+  setPos('cpt-bd',    { cx:xBd, cy:CC.y2                   });
+  setPos('clbl-bd',   { x:xBd,  y:CC.y2 + 30               });
+  document.getElementById('clbl-bd').textContent = `${Math.round(bdv)}°`;
+  setPos('final-glow',{ cx:xBd, cy:CC.y2                   });
+}
+
+// =====================================================
+//  STEPS
+// =====================================================
+const STEPS = [
+  {
+    title: '线图简介',
+    body: `<b style="color:#38bdf8">本工具演示图7-59的使用步骤</b><br><br>
+该线图由三部分组成，<span class="hl">按(a)→(b)→(c)顺序</span>查读：<br><br>
+<span class="hl">●</span> <b>(a) 右下图</b>：由制动减速度和抗前俯率 η_d，确定弹簧压缩量 f₁<br>
+<span class="hl">●</span> <b>(b) 右上图</b>：由 f₁ 和初选 β₁'，确定主销后倾角变化率 dγ/df₁<br>
+<span class="hl">●</span> <b>(c) 左上图</b>：由 dγ/df₁ 和球销中心距，确定 β₂'−β₁'<br><br>
+<span class="note">点击 "下一步 ▶" 开始分步演示</span>`,
+    show: [],
+    pvals: {}
+  },
+  {
+    title: '① 确定 f₁',
+    body: `<span class="step-badge">1</span><span class="hl">在图(a)中确定弹簧压缩量 f₁</span><br><br>
+<b>设计条件：</b><br>
+• 制动减速度 = <span class="val">0.4g</span><br>
+• 设定抗前俯率 η_d = <span class="val">${P.eta}%</span><br><br>
+<b>读图步骤：</b><br>
+从底轴 η_d = <span class="val">${P.eta}%</span> 处向上引垂线<br>
+与 <span style="color:#fb923c"><b>0.4g 曲线</b></span>相交<br>
+向左读左纵轴得：<span class="val">f₁ = ${P.f1.toFixed(1)} mm</span>`,
+    show: ['ah-f1','apt-gcurve','av-eta','apt-eta','albl-eta','albl-f1'],
+    pvals: {
+      'pv-f1':  {t:`${P.f1.toFixed(1)} mm`, c:'set'},
+      'pv-eta': {t:`${P.eta}%`,             c:'set'}
+    }
+  },
+  {
+    title: '② 查 dγ/df₁',
+    body: `<span class="step-badge">2</span><span class="hl">在图(b)中初选 β₁' 并求 dγ/df₁</span><br><br>
+图(b)与图(a)共用 η_d 横坐标，从图(a)中 η_d = <span class="val">${P.eta}%</span> 处的垂线<span class="hl">向上</span>延伸，进入图(b)<br>
+初选 β₁' = <span class="val">${P.beta1}°</span>（对应颜色曲线）<br>
+与图(b)中 β₁' = <span style="color:#f87171"><b>${P.beta1}°</b></span> 曲线相交<br>
+交点向左读左纵轴得：<br>
+<span class="val">dγ/df₁ = ${P.dg.toFixed(2)}</span>`,
+    show: ['ah-f1','apt-gcurve','av-eta','apt-eta','albl-eta','albl-f1',
+           'bv-f1','bpt-inter','bh-dg','bpt-dg-axis','blbl-dg'],
+    pvals: {
+      'pv-b1': {t:`${P.beta1}°`,             c:'set'},
+      'pv-dg': {t:`${P.dg.toFixed(2)}`,       c:'set'}
+    }
+  },
+  {
+    title: '③ 验证范围',
+    body: `<span class="step-badge">3</span><span class="hl">检验 dγ/df₁ 是否满足推荐范围</span><br><br>
+当前 dγ/df₁ = <span class="val">${P.dg.toFixed(2)}</span><br><br>
+<div class="formula">推荐：悬架每压缩 10mm，<br>主销后倾角 γ 变化率在推荐范围 0.3～0.8 之内</div>
+当前值 ${P.dg.toFixed(2)} 位于绿色推荐带 <span class="ok">✓ 满足要求</span><br><br>
+<span class="note">若超出范围，需重新选 β₁' 重复步骤②</span>`,
+    show: ['ah-f1','apt-gcurve','av-eta','apt-eta','albl-eta','albl-f1',
+           'bv-f1','bpt-inter','bh-dg','bpt-dg-axis','blbl-dg',
+           'b-rangeok','b-rangelbl'],
+    pvals: {}
+  },
+  {
+    title: "④ 确定 β₂'−β₁'",
+    body: `<span class="step-badge">4</span><span class="hl">在图(c)中查读 β₂'−β₁'</span><br><br>
+由 dγ/df₁ = <span class="val">${P.dg.toFixed(2)}</span>，向<span class="hl">左</span>做水平线<br>
+与选定球销中心距 = <span class="val">${P.bj} mm</span> 的曲线相交<br>
+由交点向<span class="hl">下</span>做垂线<br>
+与图(c)横坐标 β₂'−β₁' 相交，得到：<br>
+<span class="val" style="font-size:1.1em">β₂'−β₁' = ${Math.round(P.bd)}°</span>`,
+    show: ['ah-f1','apt-gcurve','av-eta','apt-eta','albl-eta','albl-f1',
+           'bv-f1','bpt-inter','bh-dg','bpt-dg-axis','blbl-dg',
+           'c-selcurve','ch-bj','clbl-bj','cpt-inter','cv-bd','cpt-bd','clbl-bd'],
+    pvals: {
+      'pv-bj': {t:`${P.bj} mm`,        c:'set'},
+      'pv-bd': {t:`${Math.round(P.bd)}°`, c:'final'}
+    }
+  },
+  {
+    title: '✓ 设计完成',
+    body: `<span class="ok"><b>设计参数确定完成！</b></span><br><br>
+<b>汇总结果：</b><br>
+• 制动减速度 = <span class="val">0.4g</span><br>
+• 弹簧压缩量 f₁ = <span class="val">${P.f1.toFixed(1)} mm</span><br>
+• 抗前俯率 η_d = <span class="val">${P.eta}%</span><br>
+• 下横臂纵倾角 β₁' = <span class="val">${P.beta1}°</span><br>
+• dγ/df₁ = <span class="val">${P.dg.toFixed(2)}</span><br>
+• 球销中心距 = <span class="val">${P.bj} mm</span><br>
+• <b>β₂'−β₁' = <span class="ok" style="font-size:1.15em">${Math.round(P.bd)}°</span></b><br><br>
+<span class="note">由此可进一步布置上、下横臂轴线的空间定位角，完成导向机构设计。</span>`,
+    show: ['ah-f1','apt-gcurve','av-eta','apt-eta','albl-eta','albl-f1',
+           'bv-f1','bpt-inter','bh-dg','bpt-dg-axis','blbl-dg',
+           'c-selcurve','ch-bj','clbl-bj','cpt-inter','cv-bd','cpt-bd','clbl-bd','final-glow'],
+    pvals: {}
+  }
+];
+
+// =====================================================
+//  STEP NAVIGATION
+// =====================================================
+let cur = 0;
+
+function renderStep(s) {
+  cur = s;
+  const step = STEPS[s];
+
+  document.getElementById('progress').style.width = `${(s / (STEPS.length - 1)) * 100}%`;
+
+  const dots = document.getElementById('stepDots');
+  dots.innerHTML = '';
+  STEPS.forEach((st, i) => {
+    const d = document.createElement('div');
+    d.className = 'sdot' + (i === s ? ' active' : i < s ? ' done' : '');
+    d.textContent = String(i);
+    d.title = st.title;
+    d.onclick = () => renderStep(i);
+    dots.appendChild(d);
+  });
+
+  document.getElementById('stepBody').innerHTML = step.body;
+
+  hideAll();
+  step.show.forEach(id => setOp(id, 1));
+
+  Object.entries(step.pvals || {}).forEach(([id, {t, c}]) => {
+    const e = document.getElementById(id);
+    if (e) { e.textContent = t; e.className = 'pvalue ' + (c || ''); }
+  });
+
+  document.getElementById('btnPrev').disabled = (s === 0);
+  document.getElementById('btnNext').disabled = (s === STEPS.length - 1);
+}
+
+function nextStep() { if (cur < STEPS.length - 1) renderStep(cur + 1); }
+function prevStep() { if (cur > 0) renderStep(cur - 1); }
+
+function resetAll() {
+  ['pv-f1','pv-eta','pv-b1','pv-dg','pv-bj','pv-bd'].forEach(id => {
+    const e = document.getElementById(id);
+    if (e) { e.textContent = '—'; e.className = 'pvalue'; }
+  });
+  renderStep(0);
+}
+
+// =====================================================
+//  LEGEND
+// =====================================================
+function buildLegend() {
+  const box = document.getElementById('legendBox');
+  box.innerHTML = '';
+  const items = [
+    ...G_VALS.map((g, i) => ({c: G_COLORS[i], lbl: `(a) ${g}g 减速曲线`})),
+    {c:'#f87171', lbl:'(a) 读图标注'},
+    {c:'#fbbf24', lbl:'(b) 读图路径'},
+    {c:'#4ade80', lbl:'推荐范围带'},
+    {c:'#6ee7b7', lbl:'(c) 球销中心距曲线'},
+  ];
+  items.forEach(it => {
+    const div = document.createElement('div');
+    div.className = 'leg-item';
+    div.innerHTML = `<div class="leg-dot" style="background:${it.c}"></div><span>${it.lbl}</span>`;
+    box.appendChild(div);
+  });
+}
+
+// =====================================================
+//  KEYBOARD SHORTCUTS
+// =====================================================
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextStep(); }
+  if (e.key === 'ArrowLeft')                   { e.preventDefault(); prevStep(); }
+  if (e.key === 'r' || e.key === 'R')          { resetAll(); }
+});
+
+// =====================================================
+//  INIT
+// =====================================================
+buildChart();
+positionElements();
+renderStep(0);
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+if (e.key === 'F12' || 
+(e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+(e.ctrlKey && e.key === 'U') ||
+(e.ctrlKey && e.key === 'S')) {
+e.preventDefault();
+return false;
+}
+});
+
+</script>
+<script>
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    if (e.key === 'F12' || 
+        (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) ||
+        (e.ctrlKey && e.key === 'U') ||
+        (e.ctrlKey && e.key === 'S')) {
+      e.preventDefault();
+      return false;
+    }
+  });
+</script>
+
+</body>
+</html>
